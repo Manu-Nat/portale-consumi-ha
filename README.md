@@ -97,6 +97,11 @@ Per ogni POD e PDR viene creata una statistica con una riga per mese, posta alla
 - Il gas è espresso nell'unità del portale (Smc), mostrata come m³.
 - Progetto non ufficiale e non affiliato al SII né ai gestori. Usalo a tuo rischio.
 
+
+🙏 Ringraziamenti
+
+Un ringraziamento speciale a EnrCol per il suo progetto ha-consumi-sii e per il lavoro svolto sulla gestione e sul rinnovo della sessione, oltre che sulle statistiche dei consumi. Il suo contributo è stato un importante riferimento per lo sviluppo e il miglioramento di questa integrazione.
+
 ---
 
 ## 🇬🇧 English
@@ -180,10 +185,11 @@ For each POD and PDR a statistic is created with one row per month, placed at mi
 - Gas uses the portal's unit (Smc), shown as m³.
 - Unofficial project, not affiliated with SII or any energy supplier. Use at your own risk.
 
+
+🙏 Acknowledgements
+
+Special thanks to EnrCol for his project ha-consumi-sii and for his work on session management and renewal, as well as consumption statistics. His contribution has been an important reference for the development and improvement of this integration.
+
 ---
 
 <p align="center">Licenza / License: <a href="LICENSE">MIT</a></p>
-
-<p align="center">
-  Rinnovo sessione e statistiche / Session renewal and statistics: <a href="https://github.com/EnrCol/ha-consumi-sii">EnrCol/ha-consumi-sii</a> (MIT)
-</p>

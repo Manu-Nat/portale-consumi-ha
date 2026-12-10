@@ -1,3 +1,4 @@
+
 """Flusso di configurazione dell'integrazione."""
 
 from __future__ import annotations
@@ -12,10 +13,10 @@ from homeassistant.core import HomeAssistant
 
 from .api import (
     PortaleConsumiApi,
-    async_build_ssl_context,
     PortaleConsumiAuthError,
     PortaleConsumiError,
     PortaleConsumiSessionSuspect,
+    async_build_ssl_context,
 )
 from .const import (
     CONF_COOKIE_HEADER,
@@ -25,7 +26,6 @@ from .const import (
     MAX_SCAN_INTERVAL_HOURS,
     MIN_SCAN_INTERVAL_HOURS,
 )
-
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -60,20 +60,25 @@ async def _validate_input(
     """Verifica la sessione con una richiesta al servizio forniture."""
     ssl_context = await async_build_ssl_context(hass)
     timeout = aiohttp.ClientTimeout(total=30)
+
     async with aiohttp.ClientSession(
         timeout=timeout,
         cookie_jar=aiohttp.DummyCookieJar(),
         connector=aiohttp.TCPConnector(ssl=ssl_context),
     ) as session:
         api = PortaleConsumiApi(session, user_input[CONF_COOKIE_HEADER])
+
         try:
             await api.get_forniture_elettriche()
+
         except (PortaleConsumiAuthError, PortaleConsumiSessionSuspect) as err:
             _LOGGER.error("Validazione Portale Consumi fallita: %s", err)
             return "invalid_session"
-        except PortaleConsumiError as err:
+
+        except (PortaleConsumiError, aiohttp.ClientError, TimeoutError) as err:
             _LOGGER.error("Validazione Portale Consumi fallita: %s", err)
             return "cannot_connect"
+
     return None
 
 
@@ -87,18 +92,23 @@ class PortaleConsumiConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         if user_input is not None:
             error = await _validate_input(self.hass, user_input)
+
             if error is None:
                 await self.async_set_unique_id(DOMAIN)
                 self._abort_if_unique_id_configured()
+
                 return self.async_create_entry(
                     title="Portale Consumi SII",
-                    data={CONF_COOKIE_HEADER: user_input[CONF_COOKIE_HEADER]},
+                    data={
+                        CONF_COOKIE_HEADER: user_input[CONF_COOKIE_HEADER],
+                    },
                     options={
                         CONF_SCAN_INTERVAL_HOURS: user_input[
                             CONF_SCAN_INTERVAL_HOURS
-                        ]
+                        ],
                     },
                 )
+
             errors["base"] = error
 
         return self.async_show_form(
@@ -119,13 +129,15 @@ class PortaleConsumiConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         if user_input is not None:
             error = await _validate_input(self.hass, user_input)
+
             if error is None:
                 return self.async_update_reload_and_abort(
                     entry,
                     data_updates={
-                        CONF_COOKIE_HEADER: user_input[CONF_COOKIE_HEADER]
+                        CONF_COOKIE_HEADER: user_input[CONF_COOKIE_HEADER],
                     },
                 )
+
             errors["base"] = error
 
         return self.async_show_form(
@@ -141,13 +153,15 @@ class PortaleConsumiConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         if user_input is not None:
             error = await _validate_input(self.hass, user_input)
+
             if error is None:
                 return self.async_update_reload_and_abort(
                     entry,
                     data_updates={
-                        CONF_COOKIE_HEADER: user_input[CONF_COOKIE_HEADER]
+                        CONF_COOKIE_HEADER: user_input[CONF_COOKIE_HEADER],
                     },
                 )
+
             errors["base"] = error
 
         return self.async_show_form(
@@ -168,13 +182,18 @@ class PortaleConsumiOptionsFlow(config_entries.OptionsFlow):
         if user_input is not None:
             return self.async_create_entry(
                 title="",
-                data={CONF_SCAN_INTERVAL_HOURS: user_input[CONF_SCAN_INTERVAL_HOURS]},
+                data={
+                    CONF_SCAN_INTERVAL_HOURS: user_input[
+                        CONF_SCAN_INTERVAL_HOURS
+                    ],
+                },
             )
 
         current_interval = self.config_entry.options.get(
             CONF_SCAN_INTERVAL_HOURS,
             DEFAULT_SCAN_INTERVAL_HOURS,
         )
+
         return self.async_show_form(
             step_id="init",
             data_schema=vol.Schema(

@@ -338,7 +338,7 @@ class PortaleConsumiCoordinator(DataUpdateCoordinator):
                     "Sessione del Portale Consumi scaduta: avvio la riautenticazione"
                 )
                 self.entry.async_start_reauth(self.hass)
-        except PortaleConsumiError as err:
+        except (PortaleConsumiError, aiohttp.ClientError) as err:
             _LOGGER.debug("Mantenimento sessione non riuscito: %s", err)
         finally:
             self._persist_renewed_cookie()

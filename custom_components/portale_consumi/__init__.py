@@ -1,3 +1,4 @@
+
 """Integrazione Portale Consumi SII."""
 
 from __future__ import annotations
@@ -21,17 +22,20 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data.setdefault(DOMAIN, {})
+
     ssl_context = await async_build_ssl_context(hass)
-    # Il cookie jar è disattivato: il Cookie arriva solo dall'header inserito
-    # dall'utente e i Set-Cookie del portale non vengono rispediti.
+
+    # Il cookie jar automatico è disattivato.
+    # I cookie Set-Cookie vengono gestiti manualmente da api.py
+    # e il cookie aggiornato viene salvato dal coordinator.
     session = aiohttp.ClientSession(
         timeout=aiohttp.ClientTimeout(total=45),
         cookie_jar=aiohttp.DummyCookieJar(),
         connector=aiohttp.TCPConnector(ssl=ssl_context),
     )
-    coordinator = PortaleConsumiCoordinator(hass, entry, session)
 
     try:
+        coordinator = PortaleConsumiCoordinator(hass, entry, session)
         await coordinator.async_config_entry_first_refresh()
     except Exception:
         await session.close()
@@ -39,26 +43,39 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     hass.data[DOMAIN][entry.entry_id] = coordinator
     hass.data[DOMAIN][f"{entry.entry_id}_session"] = session
+
     coordinator.async_start_keepalive()
-    # Ricarica solo se cambia l'intervallo: il cookie rinnovato viene salvato
-    # dal coordinator e non deve riavviare l'integrazione.
+
+    # Ricarica l'integrazione soltanto quando cambia l'intervallo
+    # di aggiornamento. Il cookie rinnovato non deve provocare un reload.
     entry.async_on_unload(entry.add_update_listener(_async_reload))
+
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
     if unloaded:
         session = hass.data[DOMAIN].pop(f"{entry.entry_id}_session", None)
+
         if session:
             await session.close()
+
         hass.data[DOMAIN].pop(entry.entry_id, None)
+
     return unloaded
 
 
 async def _async_reload(hass: HomeAssistant, entry: ConfigEntry) -> None:
     coordinator = hass.data[DOMAIN].get(entry.entry_id)
-    interval = entry.options.get(CONF_SCAN_INTERVAL_HOURS, DEFAULT_SCAN_INTERVAL_HOURS)
+
+    interval = entry.options.get(
+        CONF_SCAN_INTERVAL_HOURS,
+        DEFAULT_SCAN_INTERVAL_HOURS,
+    )
+
     if coordinator is None or interval != coordinator.interval_hours:
         await hass.config_entries.async_reload(entry.entry_id)
